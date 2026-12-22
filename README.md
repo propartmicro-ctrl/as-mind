@@ -1,2 +1,2 @@
 # as-mind
-AS Mind
+AS Mind, la préparation mentale d'AS Coaching.
