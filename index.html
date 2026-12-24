@@ -1126,7 +1126,7 @@ function bgR(){if(L)return;const a=document.activeElement;if($('ask')&&$('ask').
 function render(){const lv=lvOf(totXP());$('ring').innerHTML=ring(lv,30);$('lvT').textContent='Niv. '+lv;$('pill').setAttribute('aria-label','Niveau AS '+lv+', ouvrir AS Coaching');
  const ask=!S.cfg&&VIEW==='today';document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===VIEW)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('main').innerHTML=nb(ask?vAsk():{lib:vLib,box:vBox,race:vRace,stat:vStat,set:vSet,today:vToday}[VIEW]());ASHR.paint();
- const f=$('ask');if(f){f.oninput=()=>f.dataset.t=1;f.onsubmit=e=>{e.preventDefault();const r=readF(f);if(typeof r==='string'){$('aerr').textContent=r;return}S.cfg=r;save();go('today');toast('Ta séance du jour est prête')}}
+ const f=$('ask');if(f){f.oninput=()=>f.dataset.t=1;f.onsubmit=e=>{e.preventDefault();const r=readF(f);if(typeof r==='string'){$('aerr').textContent=r;return}S.cfg=r;save();AS_USE('plan');go('today');toast('Ta séance du jour est prête')}}
  if($('prefs')){$('prefs').onsubmit=e=>e.preventDefault();$('prefs').onchange=()=>{const r=readF($('prefs'));if(typeof r==='string'){$('perr').textContent=r;toast(r);return}$('perr').textContent='';S.cfg=r;LM={};save();toast('Tes séances sont ajustées')}}}
 const go=v=>{VIEW=v;render();scrollTo(0,0)};
 const dlg=h=>{const d=$('dlg');d.oncancel=null;d.innerHTML=nb(h);if(!d.open)d.showModal();d.scrollTop=0;return d},shut=()=>{if($('dlg').open)$('dlg').close()};
@@ -1162,7 +1162,7 @@ function rcUI(){const o=S.race&&S.race.date>=today()?S.race:null;dlg(H3(o?'Ma co
 function cardUI(){const r=raceOf(),G=segsOf(r),txt=[r.name+' · '+fmtDay(r.date),'',...G.map(g=>g.n+' : '+g.f+(g.p?' « '+g.p+' »':'')),...(S.pl.length?['','Si ça se complique :',...S.pl.map(p=>'Si '+p.a+', alors '+p.b+'.')]:[])].join('\n');
  dlg(`<div class="rcard"><p>${esc(cap(fmtDay(r.date)))}</p>${H3(esc(r.name))}<dl>${G.map(g=>`<dt>${esc(g.n)}</dt><dd>${g.p?`<b>${esc(g.p)}</b>`:''}<span>${esc(g.f)}</span></dd>`).join('')}</dl>${S.pl.length?`<h4>Si ça se complique</h4><ul>${S.pl.map(p=>`<li><b>Si ${esc(p.a)}</b>, alors ${esc(p.b)}.</li>`).join('')}</ul>`:''}</div><div class="rw"><button class="b2" id="dx">Fermer</button><button class="b1" id="cp" style="flex:1">${navigator.share?'Partager':'Copier le texte'}</button></div>`);$('dx').onclick=shut;
  $('cp').onclick=async()=>{try{if(navigator.share)await navigator.share({title:r.name,text:txt});else{await navigator.clipboard.writeText(txt);toast('Carte copiée')}}catch(e){if(e&&e.name!=='AbortError')toast('Copie impossible sur ce navigateur')}}}
-function logUI(id){const r=S.log.find(x=>x.id===id);if(!r)return;dlg(H3(esc(r.t))+`<p class="why" style="margin-top:4px">${esc(cap(fmtDay(r.date)))} · ${fmtMin(r.min)}${r.xp?' · +'+r.xp+' XP':''}</p>${r.n?`<p class="quo">${esc(r.n)}</p>`:''}${bilV(r,r.b,b=>{r.b=b;save();logUI(id);toast('Bilan complété avec ta montre')})}<div class="rw"><button class="b2" id="dd">Supprimer</button><button class="b1" id="dx" style="flex:1">Fermer</button></div>`);$('dx').onclick=shut;
+function logUI(id){const r=S.log.find(x=>x.id===id);if(!r)return;dlg(H3(esc(r.t))+`<p class="why" style="margin-top:4px">${esc(cap(fmtDay(r.date)))} · ${fmtMin(r.min)}${r.xp?' · +'+r.xp+' XP':''}</p>${r.n?`<p class="quo">${esc(r.n)}</p>`:''}${bilV(r,r.b,b=>{r.b=b;save();logUI(id);AS_USE('import');toast('Bilan complété avec ta montre')})}<div class="rw"><button class="b2" id="dd">Supprimer</button><button class="b1" id="dx" style="flex:1">Fermer</button></div>`);$('dx').onclick=shut;
  $('dd').onclick=()=>{dlg(H3('Supprimer cette séance ?')+`<p class="why">Son XP est retirée. C’est définitif.</p><div class="rw"><button class="b2" id="qN">Garder</button><button class="b1" id="qY" style="flex:1">Supprimer</button></div>`);$('qN').onclick=()=>logUI(id);$('qY').onclick=()=>{drop('log',id);after('Séance supprimée')}}}
 
 /* ---------- guided session ---------- */
@@ -1172,7 +1172,7 @@ const hush=()=>{try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
 const say=t=>{if(!S.opt.voice||!window.speechSynthesis||!t)return;hush();try{const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.9;speechSynthesis.speak(u)}catch(e){}};
 const wake=async()=>{try{if(L&&navigator.wakeLock&&document.visibilityState==='visible')WL=await navigator.wakeLock.request('screen')}catch(e){}};
 const CUR='as_mind_cur',keep=()=>{if(L)ls(CUR,{...L,u:USER&&USER.id||'',seen:Date.now()})},forget=()=>{REC=null;try{localStorage.removeItem(CUR)}catch(e){}};
-const begin=(k,m)=>{shut();const r=mkS(k,m||lenOf(k));liveStart({r,i:0,at:Date.now(),t0:Date.now(),pz:0,dn:0,h0:0})};
+const begin=(k,m)=>{shut();const r=mkS(k,m||lenOf(k));AS_USE('debut');liveStart({r,i:0,at:Date.now(),t0:Date.now(),pz:0,dn:0,h0:0})};
 function liveStart(o){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}L=o;L.pk='';L.hrk=ASHR.rec(()=>!!L&&!L.pz,L.hrk);$('live').hidden=false;document.body.classList.add('live');document.body.style.overflow='hidden';
  $('live').innerHTML=`<div class="in"><div class="lt"><span id="lvB"></span><span data-hrk data-hron hidden></span><button class="k vo" data-lk="voice" id="lvV"></button></div><div class="lbar"><i id="lvP"></i></div><button class="orb" id="tap" data-lk="pause"><span class="halo" id="halo"></span><span class="core"><span class="t1" id="t1"></span><span class="t2" id="t2"></span></span></button><div class="lh"><h2 id="lvH"></h2><p id="lvN"></p></div><div class="lc2"><button class="k" data-lk="back">Précédent</button><button class="k" data-lk="end">Terminer</button><button class="k" data-lk="next">Suivant</button></div></div>`;
  wake();ASHR.paint();clearInterval(TM);TM=setInterval(tick,200);cancelAnimationFrame(RF);RF=requestAnimationFrame(orb);announce();draw();keep()}
@@ -1200,11 +1200,11 @@ const bilV=(r,b,on)=>ASBIL.view(b,{sport:'mind',calm:1,date:r.date,sec:(r.min||0
 function summary(R){const bil=ASBIL.raw(R.hrk,{sport:'mind',calm:1,noLaps:1}),min=Math.max(1,Math.round(R.dn/60)),day=ds(new Date(R.t0)),had=S.log.filter(r=>r.date===day).reduce((a,r)=>a+r.xp,0),xp=Math.max(0,Math.min(xpFor(min),80-had));
  dlg(`<form id="sf"><h3 style="font-size:22px">Bien joué !</h3><p class="why" style="margin-top:4px">${esc(R.r.t)} · ${fmtMin(min)}</p>${bil?bilV({},bil):R.h0&&R.h1?`<div class="stats"><div><b>${R.h0} → ${R.h1}</b><span>cardio, début et fin</span></div></div>`:''}<fieldset style="margin-top:14px"><legend style="font-size:15px">Et maintenant, tu te sens…</legend><div class="opts ctr" style="grid-template-columns:repeat(3,1fr)">${rad('fe',1,'Mieux','',false)}${rad('fe',2,'Pareil','',true)}${rad('fe',3,'Moins bien','',false)}</div></fieldset><p class="note" id="sfA" hidden>Ça arrive, surtout quand on se pose. Reprends une respiration normale et bouge un peu. Si ça dure, parles-en à quelqu’un.</p>${area('n','Une chose à garder (facultatif)','','')}<div class="rw"><button class="b2" value="x">Ne pas garder</button><button class="b1" value="ok" style="flex:1;white-space:nowrap;padding:0 8px">Enregistrer${xp?' · +'+xp+' XP':''}</button></div></form>`);
  $('sf').onchange=()=>$('sfA').hidden=$('sf').querySelector('input[name=fe]:checked').value!=='3';$('dlg').oncancel=e=>e.preventDefault();
- $('sf').onsubmit=e=>{e.preventDefault();forget();if(e.submitter&&e.submitter.value==='x'){after('Séance non gardée');return}const l0=lvOf(totXP()),n=$('sf').n.value.trim();S.log.push({id:nid('ses'),date:day,k:R.r.k,t:R.r.t,min,xp,fe:+$('sf').querySelector('input[name=fe]:checked').value,...(n?{n}:{}),...(R.h0&&R.h1?{h0:R.h0,h1:R.h1}:{}),...(bil?{b:bil}:{})});S.log.sort((p,q)=>p.id.localeCompare(q.id));save();const l1=lvOf(totXP());after(l1>l0?'Niveau AS '+l1+' ! +'+xp+' XP':(xp?'+'+xp+' XP · ':'')+'séance enregistrée')}}
+ $('sf').onsubmit=e=>{e.preventDefault();forget();if(e.submitter&&e.submitter.value==='x'){after('Séance non gardée');return}const l0=lvOf(totXP()),n=$('sf').n.value.trim();AS_USE('fin');S.log.push({id:nid('ses'),date:day,k:R.r.k,t:R.r.t,min,xp,fe:+$('sf').querySelector('input[name=fe]:checked').value,...(n?{n}:{}),...(R.h0&&R.h1?{h0:R.h0,h1:R.h1}:{}),...(bil?{b:bil}:{})});S.log.sort((p,q)=>p.id.localeCompare(q.id));save();const l1=lvOf(totXP());after(l1>l0?'Niveau AS '+l1+' ! +'+xp+' XP':(xp?'+'+xp+' XP · ':'')+'séance enregistrée')}}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
- if(d.lk)return liveKey(d.lk);if(d.v){shut();return go(d.v)}if(d.go)return begin(d.go,+d.m||0);if(d.see)return seeUI(d.see);if(d.chk)return chkUI();if(d.test)return testUI();if(d.jr)return jrUI(d.jr);if(d.one)return oneUI(d.one);if(d.ed)return d.ed==='ph'?phUI(d.id):plUI(d.id);if(d.sg)return sgUI(d.sg);if(d.rc)return rcUI();if(d.card)return cardUI();if(d.log)return logUI(d.log);if(d.sync)return pull();
+ if(d.lk)return liveKey(d.lk);if(d.v){shut();return go(d.v)}if(d.go)return begin(d.go,+d.m||0);if(d.see)return seeUI(d.see);if(d.chk)return chkUI();if(d.test)return testUI();if(d.jr)return jrUI(d.jr);if(d.one)return oneUI(d.one);if(d.ed)return d.ed==='ph'?phUI(d.id):plUI(d.id);if(d.sg)return sgUI(d.sg);if(d.rc)return rcUI();if(d.card)return cardUI();if(d.log){AS_USE('bilan');return logUI(d.log)};if(d.sync)return pull();
  if(d.rec){const r=REC;REC=null;if(r.fin)return summary(r);const w=Date.now()-r.seen;r.at+=w;if(r.pz)r.pz+=w;return liveStart(r)}});
 document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.lm){LM[d.lm]=+e.target.value;return}if(d.o){S.opt={...S.opt,[d.o]:e.target.checked};MP=null;save();toast('Réglage enregistré')}});
 document.addEventListener('keydown',e=>{if(!L||$('dlg').open||e.repeat)return;if(e.key===' '||e.key==='Enter'){if(e.target.closest&&e.target.closest('button'))return;e.preventDefault();liveKey('pause')}if(e.key==='ArrowRight')liveKey('next');if(e.key==='ArrowLeft')liveKey('back')});
@@ -1286,6 +1286,32 @@ window.AS_AVIS={app:'mind',name:'AS Mind',cache:'as-mind-',sb:()=>sb};
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-avis]');if(!b)return;e.preventDefault();open()});
 })();
 /*END-AS-AVIS*/</script>
+<script>/*AS-USAGE*/
+window.AS_USAGE={app:'mind',sb:()=>sb};
+/* AS Coaching · usage count, shared by every AS app (same code everywhere: edit as-usage.js, then run patch_usage.py).
+   Usage: window.AS_USAGE={app, sb} before this code, then AS_USE('plan') where something happens. Openings are counted here.
+   Signed in only. Sends the app and the action, never their content. Nothing is written on the device.
+   The database (portal repo, supabase/usages.sql) adds up per day and answers false when the person refused. */
+(function(){
+ const C=window.AS_USAGE,Q=[];let who='',off='',busy=false,hid=0,box=null;
+ const flush=async()=>{if(busy||!Q.length||!box)return;busy=true;
+  try{const r=await box.auth.getSession(),u=r.data&&r.data.session&&r.data.session.user;
+   if(!u||u.id===off)Q.length=0;
+   while(Q.length){const a=Q[0],{data,error,status}=await box.rpc('usage_ajout',{p_app:C.app,p_action:a});
+    if(error&&(navigator.onLine===false||!status))break; /* no network: kept until it is back, or the page is closed */
+    if(error||data===false){off=u.id;Q.length=0}else if(Q[0]===a)Q.shift()}}
+  catch(e){}finally{busy=false}};
+ window.AS_USE=a=>{if(Q.length<40)Q.push(a);flush()};
+ const enter=u=>{if(u===who)return;Q.length=0;who=u;if(u)setTimeout(()=>AS_USE('ouvre'),0)};
+ /* some apps create their client a little later */
+ let n=0;const wait=()=>{box=C.sb&&C.sb()||null;if(!box){if(n++<60)setTimeout(wait,1000);return}
+  box.auth.onAuthStateChange((e,s)=>{enter(s&&s.user?s.user.id:'')})};
+ wait();
+ addEventListener('online',flush);
+ /* an installed app stays open for days: back after half an hour is a new opening */
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>18e5&&who){hid=0;AS_USE('ouvre')}else flush()});
+})();
+/*END-AS-USAGE*/</script>
 <script>window.AS_INSTALL={name:'AS Mind',key:'mind',bottom:84};
 /* AS Coaching · install banner shared by every AS app.
    Shows "Installer" where the browser allows it (Android, Chrome, Edge) and the steps on iPhone/iPad.
